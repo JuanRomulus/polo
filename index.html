@@ -327,6 +327,39 @@
   .prog-booked.on .tech-check-tick { display: block; }
   .prog-booked.on { color: var(--green); font-weight: 600; }
 
+  /* Editing */
+  .edit-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--claret-dim); border: 1px solid rgba(107,31,43,0.3); border-radius: var(--radius);
+    padding: 10px 14px; margin-bottom: 14px; font-size: 13px; color: var(--claret);
+  }
+  .edit-banner b { font-family: var(--serif); font-size: 18px; font-weight: 600; }
+
+  /* Screenshots */
+  .shot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .shot {
+    position: relative; aspect-ratio: 3 / 4; border-radius: var(--radius-sm); overflow: hidden;
+    border: 1px solid var(--border2); background: var(--bg3); cursor: pointer;
+    box-shadow: 0 1px 2px rgba(40,30,12,0.15), 0 4px 8px -4px rgba(40,30,12,0.3);
+  }
+  .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .shot-x {
+    position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(28,38,32,0.75); color: var(--bg2); border: none; font-size: 15px; line-height: 1;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .shot-add {
+    aspect-ratio: 3 / 4; border: 1.5px dashed var(--border2); border-radius: var(--radius-sm);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    color: var(--text3); font-size: 11px; cursor: pointer; background: var(--bg); text-align: center; padding: 6px;
+  }
+  .shot-add b { font-size: 24px; font-weight: 400; color: var(--green); line-height: 1; }
+  .shot-note { font-size: 11px; color: var(--text3); margin-top: 8px; }
+  .viewer { display: none; position: fixed; inset: 0; background: rgba(14,18,15,0.94); z-index: 400; align-items: center; justify-content: center; padding: 16px; }
+  .viewer.open { display: flex; }
+  .viewer img { max-width: 100%; max-height: 100%; border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
+  .viewer-close { position: absolute; top: 14px; right: 16px; color: #fff; font-size: 30px; background: none; border: none; cursor: pointer; }
+
   /* History */
   .history-item {
     background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
@@ -429,7 +462,8 @@
 
 <!-- LOG SESSION -->
 <div id="page-log" class="page">
-  <p class="section-label">Select session type</p>
+  <div id="edit-banner" class="edit-banner" style="display:none"></div>
+  <p class="section-label" id="type-label">Select session type</p>
   <div class="type-grid" id="type-grid"></div>
   <div id="session-form"></div>
 </div>
@@ -470,6 +504,8 @@
 <div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()">
   <div class="modal" id="modal"></div>
 </div>
+
+<div class="viewer" id="viewer" onclick="closeViewer()"><button class="viewer-close">×</button><img id="viewer-img" alt=""></div>
 
 <div class="toast" id="toast"></div>
 
@@ -576,9 +612,19 @@ function renderTypeGrid() {
   }).join('');
 }
 
+let editingId = null;
+
 function selectType(k) {
+  if (editingId) {
+    // keep what's been typed when changing the type of a session being edited
+    const snap = snapshotForm();
+    currentType = k;
+    draft = { ...draft, checklist: [], chukkaCount: draft.chukkaCount || (k === 'MAT' ? 4 : 2) };
+    renderTypeGrid(); renderSessionForm(); fillForm(snap);
+    return;
+  }
   currentType = k;
-  draft = { checklist: [], rating: 0, chukkaCount: k === 'MAT' ? 4 : 2 };
+  draft = { checklist: [], rating: 0, chukkaCount: k === 'MAT' ? 4 : 2, shots: [] };
   renderTypeGrid();
   renderSessionForm();
   setTimeout(() => document.getElementById('session-form').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
@@ -670,6 +716,13 @@ function renderSessionForm() {
       </div>`).join('')}
     </div></div>`;
 
+  html += `<p class="section-label">Screenshots</p>
+    <div class="card">
+      <input type="file" id="f-shots" accept="image/*" multiple style="display:none" onchange="addShots(this)">
+      <div class="shot-grid" id="shot-grid"></div>
+      <div class="shot-note">Up to ${MAX_SHOTS}. Tap one to view it full size.</div>
+    </div>`;
+
   html += `<p class="section-label">Learnings</p>
     <div class="card">
       <div class="info-field" style="margin-bottom:12px;"><label>What I learned</label><textarea id="f-learned" placeholder="Corrections, what clicked…"></textarea></div>
@@ -683,6 +736,7 @@ function renderSessionForm() {
     <button class="save-btn" onclick="saveSession()">Save session</button>`;
 
   el.innerHTML = html;
+  renderShotGrid();
 }
 
 function toggleCheck(el) {
@@ -699,11 +753,11 @@ function setRating(n) {
 
 function val(id) { return document.getElementById(id)?.value?.trim() || ''; }
 
-function saveSession() {
+async function saveSession() {
   if (!currentType) return;
   const T = TYPES[currentType];
   const session = {
-    id: Date.now(),
+    id: editingId || Date.now(),
     type: currentType,
     date: val('f-date') || todayISO(),
     start: val('f-start'),
@@ -719,17 +773,160 @@ function saveSession() {
     learned: val('f-learned'),
     next: val('f-next'),
     notes: val('f-notes'),
-    rating: draft.rating
+    rating: draft.rating,
+    photos: []
   };
-  const sessions = getSessions();
-  sessions.unshift(session);
+  const old = editingId ? getSessions().find(s => s.id === editingId) : null;
+  for (const pid of (old?.photos || [])) { try { await photoDel(pid); } catch {} }
+  const stamp = Date.now().toString(36);
+  for (let i = 0; i < draft.shots.length; i++) {
+    const pid = `${session.id}-${stamp}-${i}`;
+    try { await photoPut(pid, draft.shots[i]); session.photos.push(pid); }
+    catch (e) { console.warn(e); showToast('A screenshot could not be saved'); }
+  }
+  let sessions = getSessions();
+  if (editingId) sessions = sessions.map(s => s.id === editingId ? session : s);
+  else sessions.unshift(session);
   saveSessions(sessions);
-  showToast(`${T.name} session saved ✓`);
+  showToast(editingId ? 'Changes saved ✓' : `${T.name} session saved ✓`);
+  endEditing();
   currentType = null; draft = null;
   renderTypeGrid();
   renderSessionForm();
   showTab('history');
 }
+
+// ── EDITING ───────────────────────────────────────────────────
+function snapshotForm() {
+  const ids = ['f-date','f-start','f-end','f-club','f-coach','f-horses','f-focus','f-opponent','f-for','f-against','f-position','f-goals','f-learned','f-next','f-notes'];
+  const snap = {};
+  ids.forEach(id => { const el = document.getElementById(id); if (el) snap[id] = el.value; });
+  snap.chukkas = readChukkas();
+  return snap;
+}
+function fillForm(v) {
+  Object.entries(v).forEach(([id, value]) => {
+    const el = document.getElementById(id);
+    if (el && typeof value === 'string') el.value = value;
+  });
+  (v.chukkas || []).forEach(c => ['horse','notes','rating'].forEach(f => {
+    const inp = document.querySelector(`[data-chk="${c.n}"][data-field="${f}"]`);
+    if (inp) inp.value = c[f] || '';
+  }));
+  document.querySelectorAll('#session-form .tech-check').forEach(el =>
+    el.classList.toggle('checked', draft.checklist.includes(el.dataset.item)));
+  setRating(draft.rating || 0);
+}
+async function editSession(id) {
+  const s = getSessions().find(x => x.id === id);
+  if (!s) return;
+  closeModal();
+  const shots = [];
+  for (const pid of (s.photos || [])) { try { const d = await photoGet(pid); if (d) shots.push(d); } catch {} }
+  editingId = id;
+  currentType = s.type;
+  draft = { checklist: [...(s.checklist || [])], rating: s.rating || 0,
+            chukkaCount: s.chukkaCount || (s.type === 'MAT' ? 4 : 2), shots };
+  showTab('log');
+  const T = TYPES[s.type];
+  const banner = document.getElementById('edit-banner');
+  banner.innerHTML = `<span>Editing <b>${esc(T?.name || s.type)}</b> · ${formatDate(s.date)}</span>
+    <button class="small-btn" onclick="cancelEdit()">Cancel</button>`;
+  banner.style.display = 'flex';
+  document.getElementById('type-label').textContent = 'Session type';
+  renderTypeGrid();
+  renderSessionForm();
+  const m = s.match || {};
+  fillForm({ 'f-date': s.date, 'f-start': s.start || '', 'f-end': s.end || '', 'f-club': s.club || '', 'f-coach': s.coach || '',
+    'f-horses': s.horses || '', 'f-focus': s.focus || '', 'f-opponent': m.opponent || '', 'f-for': m.for || '',
+    'f-against': m.against || '', 'f-position': m.position || '', 'f-goals': m.goals || '',
+    'f-learned': s.learned || '', 'f-next': s.next || '', 'f-notes': s.notes || '', chukkas: s.chukkas || [] });
+  const btn = document.querySelector('#session-form .save-btn');
+  if (btn) btn.textContent = 'Save changes';
+}
+function endEditing() {
+  editingId = null;
+  document.getElementById('edit-banner').style.display = 'none';
+  document.getElementById('type-label').textContent = 'Select session type';
+}
+function cancelEdit() {
+  endEditing();
+  currentType = null; draft = null;
+  renderTypeGrid(); renderSessionForm();
+  showTab('history');
+}
+
+// ── SCREENSHOTS ───────────────────────────────────────────────
+// Pictures are shrunk on the phone, then kept in IndexedDB (much roomier than
+// localStorage) so a few dozen screenshots can't crowd out the session log.
+const MAX_SHOTS = 6;
+let _photoDB = null;
+function photoDB() {
+  if (_photoDB) return _photoDB;
+  _photoDB = new Promise((resolve, reject) => {
+    const req = indexedDB.open('polo-photos', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('photos');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return _photoDB;
+}
+function photoTx(mode, fn) {
+  return photoDB().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction('photos', mode);
+    const out = fn(tx.objectStore('photos'));
+    tx.oncomplete = () => resolve(out && 'result' in out ? out.result : undefined);
+    tx.onerror = () => reject(tx.error);
+  }));
+}
+const photoPut = (id, data) => photoTx('readwrite', st => { st.put(data, id); });
+const photoGet = id => photoTx('readonly', st => st.get(id));
+const photoDel = id => photoTx('readwrite', st => { st.delete(id); });
+
+function compressImage(file, maxDim = 1200, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      let { width: w, height: h } = img;
+      const s = Math.min(1, maxDim / Math.max(w, h));
+      w = Math.round(w * s); h = Math.round(h * s);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read image')); };
+    img.src = url;
+  });
+}
+
+async function addShots(input) {
+  const files = [...(input.files || [])];
+  input.value = '';
+  const room = MAX_SHOTS - draft.shots.length;
+  if (files.length > room) showToast(`Only ${MAX_SHOTS} screenshots per session`);
+  for (const f of files.slice(0, Math.max(0, room))) {
+    try { draft.shots.push(await compressImage(f)); } catch { showToast('Could not read that image'); }
+  }
+  renderShotGrid();
+}
+function removeShot(i, ev) { ev.stopPropagation(); draft.shots.splice(i, 1); renderShotGrid(); }
+function renderShotGrid() {
+  const g = document.getElementById('shot-grid');
+  if (!g || !draft) return;
+  let html = draft.shots.map((src, i) => `<div class="shot" onclick="openViewer(draft.shots[${i}])">
+      <img src="${src}" alt=""><button class="shot-x" onclick="removeShot(${i}, event)">×</button></div>`).join('');
+  if (draft.shots.length < MAX_SHOTS) html += `<div class="shot-add" onclick="document.getElementById('f-shots').click()"><b>+</b>Add screenshots</div>`;
+  g.innerHTML = html;
+}
+function openViewer(src) {
+  if (!src) return;
+  document.getElementById('viewer-img').src = src;
+  document.getElementById('viewer').classList.add('open');
+}
+function closeViewer() { document.getElementById('viewer').classList.remove('open'); }
+async function openStoredPhoto(id) { openViewer(await photoGet(id)); }
 
 // ── PROGRAMME ─────────────────────────────────────────────────
 // Day-by-day plan from the programme start; saves as you type.
@@ -805,6 +1002,7 @@ function sessionMeta(s) {
   if (dur) bits.push(dur);
   if (s.chukkaCount) bits.push(`${s.chukkaCount} chukka${s.chukkaCount === 1 ? '' : 's'}`);
   if (s.match && (s.match.for || s.match.against)) bits.push(`${esc(s.match.for || 0)}–${esc(s.match.against || 0)}`);
+  if (s.photos?.length) bits.push(`${s.photos.length} screenshot${s.photos.length === 1 ? '' : 's'}`);
   return bits.join('  ·  ');
 }
 
@@ -826,6 +1024,7 @@ function renderHistory() {
         <div class="history-rating">${s.rating ? dots : ''}</div>
         <div style="display:flex;gap:6px;">
           <button class="small-btn" onclick="viewSession(${s.id})">View</button>
+          <button class="small-btn" onclick="editSession(${s.id})">Edit</button>
           <button class="small-btn danger" onclick="deleteSession(${s.id})">Delete</button>
         </div>
       </div>
@@ -841,7 +1040,10 @@ function viewSession(id) {
   let html = `<div class="modal-head">
       <div><div class="modal-title">${esc(T.name)}</div>
       <div style="font-size:13px;color:var(--text3);margin-top:4px;">${formatDate(s.date)}${s.start ? ' · ' + esc(s.start) : ''}${s.end ? '–' + esc(s.end) : ''}</div></div>
-      <button class="modal-close" onclick="closeModal()">×</button>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="small-btn" onclick="editSession(${s.id})">Edit</button>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
     </div>`;
   html += field('Club / ground', s.club) + field('Coach', s.coach) + field('Horse(s)', s.horses) + field('Session focus', s.focus);
   if (s.match) {
@@ -857,12 +1059,24 @@ function viewSession(id) {
     html += `<div class="detail-label">${esc(T.listLabel || 'Worked on')}</div><div>${s.checklist.map(c => `<span class="tag">${esc(c)}</span>`).join('')}</div>`;
   }
   html += field('What I learned', s.learned) + field('To work on next', s.next) + field('Notes', s.notes);
+  if (s.photos?.length) {
+    html += `<div class="detail-label">Screenshots</div><div class="shot-grid">${s.photos.map(pid =>
+      `<div class="shot" onclick="openStoredPhoto('${pid}')"><img data-pid="${pid}" alt=""></div>`).join('')}</div>`;
+  }
   if (s.rating) html += `<div class="detail-label">Rating</div><div class="detail-text">${s.rating}/10</div>`;
   openModal(html);
 }
 
+async function fillStoredThumbs() {
+  for (const img of document.querySelectorAll('img[data-pid]')) {
+    try { const src = await photoGet(img.dataset.pid); if (src) img.src = src; } catch {}
+  }
+}
+
 function deleteSession(id) {
   if (!confirm('Delete this session? This cannot be undone.')) return;
+  const gone = getSessions().find(s => s.id === id);
+  (gone?.photos || []).forEach(pid => photoDel(pid).catch(() => {}));
   saveSessions(getSessions().filter(s => s.id !== id));
   renderHistory();
   showToast('Session deleted');
@@ -871,6 +1085,7 @@ function deleteSession(id) {
 function openModal(html) {
   document.getElementById('modal').innerHTML = html;
   document.getElementById('modal-bg').classList.add('open');
+  fillStoredThumbs();
 }
 function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
 
@@ -932,8 +1147,13 @@ function calTap(iso) {
 }
 
 // ── BACKUP ────────────────────────────────────────────────────
-function exportData() {
-  const data = { app: 'polo', sessions: getSessions(), programme: getProg(), exportedAt: new Date().toISOString() };
+async function exportData() {
+  const sessions = getSessions();
+  const photos = {};
+  for (const s of sessions) for (const pid of (s.photos || [])) {
+    try { const d = await photoGet(pid); if (d) photos[pid] = d; } catch {}
+  }
+  const data = { app: 'polo', sessions, programme: getProg(), photos, exportedAt: new Date().toISOString() };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -947,7 +1167,7 @@ function importData(event) {
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = e => {
+  reader.onload = async e => {
     try {
       const data = JSON.parse(e.target.result);
       if (!Array.isArray(data.sessions)) { showToast('Not a valid backup file'); return; }
@@ -957,6 +1177,9 @@ function importData(event) {
       const ids = new Set(existing.map(s => s.id));
       const added = data.sessions.filter(s => !ids.has(s.id));
       saveSessions([...existing, ...added]);
+      for (const s of added) for (const pid of (s.photos || [])) {
+        if (data.photos && data.photos[pid]) await photoPut(pid, data.photos[pid]);
+      }
       if (data.programme && data.programme.entries) {
         const p = getProg();
         p.entries = { ...data.programme.entries, ...p.entries };
