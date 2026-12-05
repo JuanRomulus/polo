@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Polo">
+<meta name="application-name" content="Polo">
+<meta name="theme-color" content="#F3EEE3">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Polo — Techniques and learnings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+  /* Palette: club stationery — ivory paper, racing green, claret, brass */
+  :root {
+    --green: #1F4A36;
+    --green-dark: #153526;
+    --green-dim: rgba(31,74,54,0.09);
+    --claret: #6B1F2B;
+    --claret-dim: rgba(107,31,43,0.08);
+    --brass: #9C7A3C;
+    --brass-dim: rgba(156,122,60,0.12);
+    --bg: #F3EEE3;
+    --bg2: #FAF7F0;
+    --bg3: #EFE8DA;
+    --bg4: #E6DDCB;
+    --border: rgba(28,38,32,0.12);
+    --border2: rgba(28,38,32,0.22);
+    --text: #1C2620;
+    --text2: #545B54;
+    --text3: #8A8B80;
+    --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+    --font: -apple-system, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    --radius: 6px;
+    --radius-sm: 4px;
+    --shadow-sm: 0 1px 2px rgba(28,38,32,0.06);
+    --shadow-md: 0 1px 2px rgba(28,38,32,0.06), 0 6px 18px -10px rgba(28,38,32,0.25);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.5;
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .app-header {
+    background: var(--bg);
+    padding: 20px 20px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 3px double var(--border2);
+  }
+  .app-title {
+    font-family: var(--serif);
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: 0.32em;
+    color: var(--green);
+    line-height: 1;
+  }
+  .app-subhead {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--claret);
+    margin-top: 4px;
+    letter-spacing: 0.01em;
+  }
+
+  /* Nav pills */
+  .nav-tabs {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 12px 20px 0;
+    scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex-shrink: 0;
+    background: transparent;
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: var(--font);
+  }
+  .tab-btn.active {
+    background: var(--green);
+    border-color: var(--green);
+    color: var(--bg2);
+  }
+  .tab-btn:active { transform: translateY(1px); }
+
+  /* Pages */
+  .page { display: none; padding: 20px; }
+  .page.active { display: block; }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 10px;
+    margin-top: 24px;
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Form fields */
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .info-field label {
+    display: block;
+    font-size: 10.5px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  .info-field input, .info-field select, .info-field textarea, .plain-textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    padding: 8px 10px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .info-field input:focus, .info-field select:focus, .info-field textarea:focus, .plain-textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px var(--green-dim);
+  }
+  .info-field textarea, .plain-textarea { resize: vertical; min-height: 64px; }
+  .full { grid-column: 1 / -1; }
+
+  /* Session type select */
+  .type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+  .type-btn {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 10px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-shadow: var(--shadow-sm);
+  }
+  .type-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .type-btn:active { transform: translateY(1px); }
+  .type-btn .tb-num { font-family: var(--serif); font-size: 15px; font-weight: 600; color: var(--brass); letter-spacing: 0.1em; }
+  .type-btn .tb-name { font-family: var(--serif); font-size: 20px; font-weight: 600; color: var(--text); line-height: 1.15; margin-top: 2px; }
+  .type-btn .tb-sub { font-size: 11px; color: var(--text3); margin-top: 3px; }
+  .type-btn.selected { border-color: var(--green); background: var(--green-dim); box-shadow: 0 0 0 1px var(--green); }
+
+  /* Checklist */
+  .technique-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tech-check {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    cursor: pointer;
+    transition: all 0.12s;
+    user-select: none;
+  }
+  .tech-check.checked { background: var(--green-dim); border-color: rgba(31,74,54,0.4); }
+  .tech-check-box {
+    width: 14px; height: 14px; border-radius: 2px;
+    border: 1.5px solid var(--border2);
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  }
+  .tech-check.checked .tech-check-box { background: var(--green); border-color: var(--green); }
+  .tech-check-tick { color: var(--bg2); font-size: 10px; display: none; }
+  .tech-check.checked .tech-check-tick { display: block; }
+  .tech-check-label { font-size: 12px; color: var(--text2); line-height: 1.3; }
+  .tech-check.checked .tech-check-label { color: var(--text); }
+
+  /* Chukka rows */
+  .chukka-row {
+    display: grid; grid-template-columns: 28px 1fr 1fr 56px;
+    gap: 6px; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+  }
+  .chukka-row:last-child { border-bottom: none; }
+  .chukka-head { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; padding: 0 0 4px; border: none; }
+  .chukka-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 1px solid var(--brass);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif); font-size: 15px; font-weight: 600; color: var(--brass);
+  }
+  .row-input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text); font-size: 13px;
+    padding: 6px 8px; outline: none; font-family: var(--font);
+  }
+  .row-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-dim); }
+  .row-input.center { text-align: center; }
+  .chukka-count { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+  .count-btn {
+    width: 34px; height: 30px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text2); font-size: 13px; cursor: pointer;
+  }
+  .count-btn.selected { background: var(--green); border-color: var(--green); color: var(--bg2); }
+
+  /* Rating */
+  .rating-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 12px; }
+  .rating-label { font-size: 12px; color: var(--text3); margin-right: 4px; }
+  .rating-btn {
+    width: 30px; height: 30px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text2); font-size: 12px; font-weight: 500;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .rating-btn.selected { background: var(--green); border-color: var(--green); color: var(--bg2); }
+
+  /* Buttons */
+  .save-btn, .primary-btn {
+    width: 100%; background: var(--green); border: none; border-radius: var(--radius);
+    color: var(--bg2); font-size: 15px; font-weight: 600; padding: 14px; cursor: pointer;
+    margin-top: 20px; letter-spacing: 0.04em; font-family: var(--font);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.15), 0 8px 18px -10px rgba(31,74,54,0.6);
+  }
+  .save-btn:active, .primary-btn:active { background: var(--green-dark); transform: translateY(1px); }
+  .ghost-btn {
+    flex: 1; background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius);
+    color: var(--text2); font-size: 13px; font-weight: 600; padding: 10px; cursor: pointer;
+    text-align: center; font-family: var(--font);
+  }
+  .small-btn {
+    background: var(--bg); border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    color: var(--text2); font-size: 12px; padding: 4px 12px; cursor: pointer; font-family: var(--font);
+  }
+  .small-btn.danger { color: var(--claret); border-color: rgba(107,31,43,0.35); }
+
+  /* Home */
+  .home-wrap { text-align: center; padding: 28px 10px 10px; }
+  .ornament { display: flex; align-items: center; gap: 12px; justify-content: center; color: var(--brass); margin: 0 auto 22px; max-width: 240px; }
+  .ornament::before, .ornament::after { content: ''; flex: 1; height: 1px; background: var(--brass); opacity: 0.6; }
+  .ornament span { font-size: 9px; }
+  .home-summary { font-size: 13px; color: var(--text2); margin-top: 18px; line-height: 1.7; }
+  .home-summary b { color: var(--text); font-weight: 600; }
+
+  /* History */
+  .history-item {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: 8px; box-shadow: var(--shadow-sm);
+  }
+  .history-item-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .history-type { font-family: var(--serif); font-size: 19px; font-weight: 600; color: var(--green); }
+  .history-date { font-size: 12px; color: var(--text3); }
+  .history-meta { font-size: 13px; color: var(--text2); }
+  .history-quote { font-family: var(--serif); font-style: italic; font-size: 15px; color: var(--text2); margin-top: 6px; }
+  .history-rating { display: flex; gap: 3px; }
+  .rating-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border2); }
+  .rating-dot.filled { background: var(--brass); }
+
+  /* Progress */
+  .tally-row { display: grid; grid-template-columns: 1fr 44px 70px 56px; gap: 8px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text2); }
+  .tally-row:last-child { border-bottom: none; }
+  .tally-row .tn { font-family: var(--serif); font-size: 17px; font-weight: 600; color: var(--text); }
+  .tally-row.head { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--text3); font-weight: 600; padding-top: 0; }
+  .tally-row span:not(.tn) { text-align: right; }
+
+  /* Calendar */
+  .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-day-header { text-align: center; font-size: 9px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; padding-bottom: 4px; }
+  .cal-day {
+    background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 3px 2px; min-height: 40px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+  }
+  .cal-day-num { font-size: 11px; font-weight: 500; color: var(--text2); }
+  .cal-day-code { font-size: 8px; font-weight: 700; color: var(--green); line-height: 1.1; letter-spacing: .03em; }
+  .cal-day.today { border-color: var(--claret); }
+  .cal-day.today .cal-day-num { color: var(--claret); font-weight: 700; }
+  .cal-day.has-session { background: var(--green-dim); }
+  .cal-empty { background: transparent; border: none; cursor: default; }
+  .month-btn { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text2); font-size: 18px; width: 36px; height: 36px; cursor: pointer; }
+
+  /* Modal */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(28,38,32,0.45); z-index: 200; align-items: flex-end; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--bg); border-radius: 12px 12px 0 0; width: 100%; max-width: 480px;
+    padding: 20px 20px 36px; max-height: 88vh; overflow-y: auto;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+  .modal-title { font-family: var(--serif); font-size: 24px; font-weight: 600; color: var(--green); line-height: 1.1; }
+  .modal-close { background: none; border: none; color: var(--text2); font-size: 24px; cursor: pointer; line-height: 1; }
+  .detail-label { font-size: 10.5px; color: var(--text3); text-transform: uppercase; letter-spacing: .1em; font-weight: 600; margin: 14px 0 4px; }
+  .detail-text { font-size: 14px; color: var(--text); white-space: pre-wrap; }
+  .tag { display: inline-block; font-size: 11px; color: var(--green); background: var(--green-dim); border-radius: 12px; padding: 2px 9px; margin: 0 4px 4px 0; }
+
+  .placeholder { text-align: center; padding: 40px 20px; color: var(--text3); }
+  .placeholder .ph-title { font-family: var(--serif); font-size: 24px; color: var(--text2); margin-bottom: 6px; }
+  .placeholder p { font-size: 13px; }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text3); font-size: 14px; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(90px);
+    background: var(--green); color: var(--bg2);
+    border-radius: 20px; padding: 10px 20px; font-size: 14px; font-weight: 500;
+    z-index: 999; transition: transform 0.25s ease; white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-title">POLO</div>
+  <div class="app-subhead">Techniques and learnings</div>
+</header>
+
+<nav class="nav-tabs">
+  <button class="tab-btn active" data-tab="home" onclick="showTab('home')">Home</button>
+  <button class="tab-btn" data-tab="programme" onclick="showTab('programme')">Programme</button>
+  <button class="tab-btn" data-tab="log" onclick="showTab('log')">Log Session</button>
+  <button class="tab-btn" data-tab="history" onclick="showTab('history')">History</button>
+  <button class="tab-btn" data-tab="progress" onclick="showTab('progress')">Progress</button>
+  <button class="tab-btn" data-tab="stretch" onclick="showTab('stretch')">Stretch</button>
+  <button class="tab-btn" data-tab="calendar" onclick="showTab('calendar')">Calendar</button>
+</nav>
+
+<!-- HOME -->
+<div id="page-home" class="page active">
+  <div class="home-wrap">
+    <div class="ornament"><span>◆</span></div>
+    <button class="primary-btn" style="max-width:280px;margin-top:0;" onclick="showTab('log')">Log a session</button>
+    <div class="home-summary" id="home-summary"></div>
+  </div>
+</div>
+
+<!-- PROGRAMME -->
+<div id="page-programme" class="page">
+  <div class="placeholder">
+    <div class="ph-title">Programme</div>
+    <p>The month's lesson plan will go here.</p>
+  </div>
+</div>
+
+<!-- LOG SESSION -->
+<div id="page-log" class="page">
+  <p class="section-label">Select session type</p>
+  <div class="type-grid" id="type-grid"></div>
+  <div id="session-form"></div>
+</div>
+
+<!-- HISTORY -->
+<div id="page-history" class="page">
+  <p class="section-label">Past sessions</p>
+  <div style="display:flex;gap:8px;margin-bottom:16px;">
+    <button class="ghost-btn" onclick="exportData()">&#11015; Export to file</button>
+    <label class="ghost-btn">&#11014; Import from file<input type="file" accept=".json" onchange="importData(event)" style="display:none;"></label>
+  </div>
+  <div id="history-list"></div>
+</div>
+
+<!-- PROGRESS -->
+<div id="page-progress" class="page">
+  <p class="section-label">Sessions by type</p>
+  <div class="card" id="progress-tally"></div>
+  <p style="font-size:11px;color:var(--text3);margin-top:6px;">Charts and technique tracking to come.</p>
+</div>
+
+<!-- STRETCH -->
+<div id="page-stretch" class="page">
+  <div class="placeholder">
+    <div class="ph-title">Stretch</div>
+    <p>Rider stretches will go here.</p>
+  </div>
+</div>
+
+<!-- CALENDAR -->
+<div id="page-calendar" class="page">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+    <button class="month-btn" onclick="calChangeMonth(-1)">‹</button>
+    <div id="cal-month-label" style="font-family:var(--serif);font-size:22px;font-weight:600;color:var(--text);"></div>
+    <button class="month-btn" onclick="calChangeMonth(1)">›</button>
+  </div>
+  <div class="card" style="padding:8px;">
+    <div class="calendar-grid" id="cal-headers"></div>
+    <div class="calendar-grid" id="cal-days"></div>
+  </div>
+  <p style="font-size:11px;color:var(--text3);margin-top:8px;">Tap a day to see what was logged.</p>
+</div>
+
+<!-- MODAL (session view / calendar day) -->
+<div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── SESSION TYPES ─────────────────────────────────────────────
+const SHOTS = [
+  'Offside forehand', 'Offside backhand',
+  'Nearside forehand', 'Nearside backhand',
+  'Offside neck shot', 'Nearside neck shot',
+  'Tail shot', 'Under the neck'
+];
+
+const TYPES = {
+  RID: { num: 'I',   name: 'Riding',       sub: 'Seat & horsemanship', code: 'RID',
+         listLabel: 'Riding worked on',
+         list: ['Seat & balance', 'Two-point position', 'Neck reining', 'Stops', 'Turns & rollbacks',
+                'Transitions', 'Rating speed', 'Lead changes', 'Riding one-handed', 'Mounting & tack'] },
+  TEC: { num: 'II',  name: 'Technical',    sub: 'Swing & shot mechanics', code: 'TEC',
+         listLabel: 'Shots drilled',
+         list: [...SHOTS, 'Grip & thong', 'Wooden horse'] },
+  SNB: { num: 'III', name: 'Stick & Ball', sub: 'Hitting on the move', code: 'S&B',
+         listLabel: 'Shots & skills',
+         list: [...SHOTS, 'Dribbling / tapping', 'Hitting at canter', 'Approach & line', 'Turning on the ball'] },
+  CHK: { num: 'IV',  name: 'Chukkas',      sub: 'Practice chukkas', code: 'CHK', chukkas: true,
+         listLabel: 'Game skills',
+         list: ['Line of the ball', 'Ride-offs', 'Hooks', 'Marking your man', 'Passing',
+                'Backing up', 'Positional play', 'Throw-ins', 'Penalties', 'Calling for the ball'] },
+  MAT: { num: 'V',   name: 'Matches',      sub: 'Match play', code: 'MAT', chukkas: true, match: true,
+         listLabel: 'Game skills',
+         list: ['Line of the ball', 'Ride-offs', 'Hooks', 'Marking your man', 'Passing',
+                'Backing up', 'Positional play', 'Throw-ins', 'Penalties', 'Calling for the ball'] }
+};
+const TYPE_ORDER = ['RID','TEC','SNB','CHK','MAT'];
+const TABS = ['home','programme','log','history','progress','stretch','calendar'];
+
+// ── STORAGE (polo_ prefix keeps it apart from other apps on the same site) ──
+function getData(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } }
+function setData(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) { console.warn(e); showToast('Could not save — storage full?'); } }
+function getSessions() { return getData('polo_sessions') || []; }
+function saveSessions(s) { setData('polo_sessions', s); }
+
+// ── HELPERS ───────────────────────────────────────────────────
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function formatDate(iso) {
+  if (!iso) return '';
+  return new Date(iso + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+function calcDuration(start, end) {
+  if (!start || !end) return '';
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  let mins = (eh * 60 + em) - (sh * 60 + sm);
+  if (mins < 0) mins += 1440;
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────
+function showTab(tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + tab));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  if (tab === 'home') renderHome();
+  if (tab === 'history') renderHistory();
+  if (tab === 'progress') renderProgress();
+  if (tab === 'calendar') renderCalendar();
+  window.scrollTo(0, 0);
+}
+
+// ── HOME ──────────────────────────────────────────────────────
+function renderHome() {
+  const s = getSessions();
+  const el = document.getElementById('home-summary');
+  if (!s.length) { el.innerHTML = 'No sessions logged yet.'; return; }
+  const last = [...s].sort((a,b) => (b.date + b.start).localeCompare(a.date + a.start))[0];
+  el.innerHTML = `<b>${s.length}</b> session${s.length === 1 ? '' : 's'} logged<br>
+    Last: <b>${esc(TYPES[last.type]?.name || last.type)}</b>, ${formatDate(last.date)}`;
+}
+
+// ── LOG SESSION ───────────────────────────────────────────────
+let currentType = null;
+let draft = null;
+
+function renderTypeGrid() {
+  document.getElementById('type-grid').innerHTML = TYPE_ORDER.map(k => {
+    const t = TYPES[k];
+    return `<div class="type-btn${currentType === k ? ' selected' : ''}" onclick="selectType('${k}')">
+      <div class="tb-num">${t.num}</div>
+      <div class="tb-name">${t.name}</div>
+      <div class="tb-sub">${t.sub}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectType(k) {
+  currentType = k;
+  draft = { checklist: [], rating: 0, chukkaCount: k === 'MAT' ? 4 : 2 };
+  renderTypeGrid();
+  renderSessionForm();
+  setTimeout(() => document.getElementById('session-form').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+}
+
+function chukkaRowsHTML(n) {
+  let html = `<div class="chukka-row chukka-head"><span>#</span><span>Horse</span><span>Focus / notes</span><span style="text-align:center">1–10</span></div>`;
+  for (let i = 1; i <= n; i++) {
+    html += `<div class="chukka-row">
+      <div class="chukka-num">${i}</div>
+      <input class="row-input" type="text" placeholder="Horse" data-chk="${i}" data-field="horse">
+      <input class="row-input" type="text" placeholder="What happened" data-chk="${i}" data-field="notes">
+      <input class="row-input center" type="number" min="1" max="10" placeholder="—" data-chk="${i}" data-field="rating">
+    </div>`;
+  }
+  return html;
+}
+
+function setChukkaCount(n) {
+  // keep anything already typed
+  const kept = readChukkas();
+  draft.chukkaCount = n;
+  document.querySelectorAll('.count-btn').forEach(b => b.classList.toggle('selected', +b.dataset.n === n));
+  document.getElementById('chukka-rows').innerHTML = chukkaRowsHTML(n);
+  kept.forEach(c => {
+    if (c.n > n) return;
+    ['horse','notes','rating'].forEach(f => {
+      const inp = document.querySelector(`[data-chk="${c.n}"][data-field="${f}"]`);
+      if (inp) inp.value = c[f];
+    });
+  });
+}
+
+function readChukkas() {
+  const out = [];
+  for (let i = 1; i <= (draft?.chukkaCount || 0); i++) {
+    const get = f => document.querySelector(`[data-chk="${i}"][data-field="${f}"]`)?.value || '';
+    out.push({ n: i, horse: get('horse'), notes: get('notes'), rating: get('rating') });
+  }
+  return out;
+}
+
+function renderSessionForm() {
+  const el = document.getElementById('session-form');
+  if (!currentType) { el.innerHTML = ''; return; }
+  const T = TYPES[currentType];
+
+  let html = `
+    <p class="section-label">Session info</p>
+    <div class="card">
+      <div class="info-grid">
+        <div class="info-field full"><label>Date</label><input type="date" id="f-date" value="${todayISO()}"></div>
+        <div class="info-field"><label>Start time</label><input type="time" id="f-start"></div>
+        <div class="info-field"><label>End time</label><input type="time" id="f-end"></div>
+        <div class="info-field"><label>Club / ground</label><input type="text" id="f-club" placeholder="Where"></div>
+        <div class="info-field"><label>Coach</label><input type="text" id="f-coach" placeholder="Who"></div>
+        ${T.chukkas ? '' : `<div class="info-field full"><label>Horse(s)</label><input type="text" id="f-horses" placeholder="Name(s)"></div>`}
+        <div class="info-field full"><label>Session focus</label><input type="text" id="f-focus" placeholder="What are you working on today?"></div>
+      </div>
+    </div>`;
+
+  if (T.match) {
+    html += `<p class="section-label">Match</p>
+    <div class="card"><div class="info-grid">
+      <div class="info-field full"><label>Opponent / event</label><input type="text" id="f-opponent"></div>
+      <div class="info-field"><label>Score — us</label><input type="number" min="0" id="f-for"></div>
+      <div class="info-field"><label>Score — them</label><input type="number" min="0" id="f-against"></div>
+      <div class="info-field"><label>Position</label>
+        <select id="f-position"><option value="">—</option><option>No. 1</option><option>No. 2</option><option>No. 3</option><option>No. 4 / Back</option></select></div>
+      <div class="info-field"><label>Goals scored</label><input type="number" min="0" id="f-goals"></div>
+    </div></div>`;
+  }
+
+  if (T.chukkas) {
+    html += `<p class="section-label">Chukkas</p>
+    <div class="card">
+      <div class="chukka-count"><span class="rating-label">How many:</span>
+        ${[1,2,3,4,5,6].map(n => `<button class="count-btn${n === draft.chukkaCount ? ' selected' : ''}" data-n="${n}" onclick="setChukkaCount(${n})">${n}</button>`).join('')}
+      </div>
+      <div id="chukka-rows">${chukkaRowsHTML(draft.chukkaCount)}</div>
+    </div>`;
+  }
+
+  html += `<p class="section-label">${T.listLabel}</p>
+    <div class="card"><div class="technique-grid">
+      ${T.list.map(item => `<div class="tech-check" onclick="toggleCheck(this)" data-item="${esc(item)}">
+        <div class="tech-check-box"><span class="tech-check-tick">✓</span></div>
+        <span class="tech-check-label">${esc(item)}</span>
+      </div>`).join('')}
+    </div></div>`;
+
+  html += `<p class="section-label">Learnings</p>
+    <div class="card">
+      <div class="info-field" style="margin-bottom:12px;"><label>What I learned</label><textarea id="f-learned" placeholder="Corrections, what clicked…"></textarea></div>
+      <div class="info-field" style="margin-bottom:12px;"><label>To work on next</label><textarea id="f-next" placeholder="What to take into the next session"></textarea></div>
+      <div class="info-field"><label>Notes</label><textarea id="f-notes" placeholder="Anything else — horses, conditions, how you felt"></textarea></div>
+      <div class="rating-row">
+        <span class="rating-label">Rating:</span>
+        ${[1,2,3,4,5,6,7,8,9,10].map(n => `<button class="rating-btn" onclick="setRating(${n})">${n}</button>`).join('')}
+      </div>
+    </div>
+    <button class="save-btn" onclick="saveSession()">Save session</button>`;
+
+  el.innerHTML = html;
+}
+
+function toggleCheck(el) {
+  el.classList.toggle('checked');
+  const item = el.dataset.item;
+  if (el.classList.contains('checked')) { if (!draft.checklist.includes(item)) draft.checklist.push(item); }
+  else draft.checklist = draft.checklist.filter(x => x !== item);
+}
+
+function setRating(n) {
+  draft.rating = n;
+  document.querySelectorAll('#session-form .rating-btn').forEach((b, i) => b.classList.toggle('selected', i < n));
+}
+
+function val(id) { return document.getElementById(id)?.value?.trim() || ''; }
+
+function saveSession() {
+  if (!currentType) return;
+  const T = TYPES[currentType];
+  const session = {
+    id: Date.now(),
+    type: currentType,
+    date: val('f-date') || todayISO(),
+    start: val('f-start'),
+    end: val('f-end'),
+    club: val('f-club'),
+    coach: val('f-coach'),
+    horses: val('f-horses'),
+    focus: val('f-focus'),
+    checklist: [...draft.checklist],
+    chukkas: T.chukkas ? readChukkas().filter(c => c.horse || c.notes || c.rating) : [],
+    chukkaCount: T.chukkas ? draft.chukkaCount : 0,
+    match: T.match ? { opponent: val('f-opponent'), for: val('f-for'), against: val('f-against'), position: val('f-position'), goals: val('f-goals') } : null,
+    learned: val('f-learned'),
+    next: val('f-next'),
+    notes: val('f-notes'),
+    rating: draft.rating
+  };
+  const sessions = getSessions();
+  sessions.unshift(session);
+  saveSessions(sessions);
+  showToast(`${T.name} session saved ✓`);
+  currentType = null; draft = null;
+  renderTypeGrid();
+  renderSessionForm();
+  showTab('history');
+}
+
+// ── HISTORY ───────────────────────────────────────────────────
+function sortedSessions() {
+  return getSessions().sort((a,b) => (b.date + (b.start||'')).localeCompare(a.date + (a.start||'')) || b.id - a.id);
+}
+
+function sessionMeta(s) {
+  const bits = [];
+  if (s.club) bits.push(esc(s.club));
+  if (s.coach) bits.push(esc(s.coach));
+  const dur = calcDuration(s.start, s.end);
+  if (dur) bits.push(dur);
+  if (s.chukkaCount) bits.push(`${s.chukkaCount} chukka${s.chukkaCount === 1 ? '' : 's'}`);
+  if (s.match && (s.match.for || s.match.against)) bits.push(`${esc(s.match.for || 0)}–${esc(s.match.against || 0)}`);
+  return bits.join('  ·  ');
+}
+
+function renderHistory() {
+  const sessions = sortedSessions();
+  const el = document.getElementById('history-list');
+  if (!sessions.length) { el.innerHTML = `<div class="empty-state">No sessions logged yet.</div>`; return; }
+  el.innerHTML = sessions.map(s => {
+    const dots = Array.from({length:10}, (_,i) => `<div class="rating-dot${i < s.rating ? ' filled' : ''}"></div>`).join('');
+    const quote = s.learned || s.focus;
+    return `<div class="history-item">
+      <div class="history-item-header">
+        <span class="history-type">${esc(TYPES[s.type]?.name || s.type)}</span>
+        <span class="history-date">${formatDate(s.date)}</span>
+      </div>
+      <div class="history-meta">${sessionMeta(s) || '&nbsp;'}</div>
+      ${quote ? `<div class="history-quote">“${esc(quote.slice(0,90))}${quote.length > 90 ? '…' : ''}”</div>` : ''}
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;">
+        <div class="history-rating">${s.rating ? dots : ''}</div>
+        <div style="display:flex;gap:6px;">
+          <button class="small-btn" onclick="viewSession(${s.id})">View</button>
+          <button class="small-btn danger" onclick="deleteSession(${s.id})">Delete</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function viewSession(id) {
+  const s = getSessions().find(x => x.id === id);
+  if (!s) return;
+  const T = TYPES[s.type] || { name: s.type };
+  const field = (label, v) => v ? `<div class="detail-label">${label}</div><div class="detail-text">${esc(v)}</div>` : '';
+  let html = `<div class="modal-head">
+      <div><div class="modal-title">${esc(T.name)}</div>
+      <div style="font-size:13px;color:var(--text3);margin-top:4px;">${formatDate(s.date)}${s.start ? ' · ' + esc(s.start) : ''}${s.end ? '–' + esc(s.end) : ''}</div></div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>`;
+  html += field('Club / ground', s.club) + field('Coach', s.coach) + field('Horse(s)', s.horses) + field('Session focus', s.focus);
+  if (s.match) {
+    const m = s.match;
+    const score = (m.for || m.against) ? `${m.for || 0}–${m.against || 0}` : '';
+    html += field('Opponent / event', m.opponent) + field('Score', score) + field('Position', m.position) + field('Goals scored', m.goals);
+  }
+  if (s.chukkas?.length) {
+    html += `<div class="detail-label">Chukkas</div>` + s.chukkas.map(c =>
+      `<div class="detail-text" style="margin-bottom:4px;"><b style="font-family:var(--serif);color:var(--brass);">${c.n}.</b> ${esc(c.horse || '—')}${c.notes ? ' — ' + esc(c.notes) : ''}${c.rating ? ` <span style="color:var(--text3)">(${esc(c.rating)}/10)</span>` : ''}</div>`).join('');
+  }
+  if (s.checklist?.length) {
+    html += `<div class="detail-label">${esc(T.listLabel || 'Worked on')}</div><div>${s.checklist.map(c => `<span class="tag">${esc(c)}</span>`).join('')}</div>`;
+  }
+  html += field('What I learned', s.learned) + field('To work on next', s.next) + field('Notes', s.notes);
+  if (s.rating) html += `<div class="detail-label">Rating</div><div class="detail-text">${s.rating}/10</div>`;
+  openModal(html);
+}
+
+function deleteSession(id) {
+  if (!confirm('Delete this session? This cannot be undone.')) return;
+  saveSessions(getSessions().filter(s => s.id !== id));
+  renderHistory();
+  showToast('Session deleted');
+}
+
+function openModal(html) {
+  document.getElementById('modal').innerHTML = html;
+  document.getElementById('modal-bg').classList.add('open');
+}
+function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
+
+// ── PROGRESS (plain tally for now) ────────────────────────────
+function renderProgress() {
+  const s = getSessions();
+  let html = `<div class="tally-row head"><span>Type</span><span>Count</span><span>Last</span><span>Avg</span></div>`;
+  TYPE_ORDER.forEach(k => {
+    const list = s.filter(x => x.type === k);
+    const rated = list.filter(x => x.rating);
+    const avg = rated.length ? (rated.reduce((a,x) => a + x.rating, 0) / rated.length).toFixed(1) : '—';
+    const last = list.length ? list.map(x => x.date).sort().pop() : '';
+    html += `<div class="tally-row"><span class="tn">${TYPES[k].name}</span><span>${list.length}</span><span>${last ? new Date(last + 'T00:00:00').toLocaleDateString('en-AU', {day:'numeric', month:'short'}) : '—'}</span><span>${avg}</span></div>`;
+  });
+  document.getElementById('progress-tally').innerHTML = html;
+}
+
+// ── CALENDAR ──────────────────────────────────────────────────
+let calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
+function calChangeMonth(dir) {
+  calMonth += dir;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+}
+function renderCalendar() {
+  document.getElementById('cal-month-label').textContent =
+    new Date(calYear, calMonth, 1).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+  document.getElementById('cal-headers').innerHTML = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => `<div class="cal-day-header">${d}</div>`).join('');
+  const byDate = {};
+  getSessions().forEach(s => { (byDate[s.date] = byDate[s.date] || []).push(s); });
+  const first = new Date(calYear, calMonth, 1);
+  const offset = (first.getDay() + 6) % 7; // Monday-first
+  const days = new Date(calYear, calMonth + 1, 0).getDate();
+  const today = todayISO();
+  let html = '';
+  for (let i = 0; i < offset; i++) html += `<div class="cal-day cal-empty"></div>`;
+  for (let d = 1; d <= days; d++) {
+    const iso = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const list = byDate[iso] || [];
+    const codes = list.map(s => TYPES[s.type]?.code || s.type).join('<br>');
+    html += `<div class="cal-day${list.length ? ' has-session' : ''}${iso === today ? ' today' : ''}" onclick="calTap('${iso}')">
+      <span class="cal-day-num">${d}</span><span class="cal-day-code">${codes}</span></div>`;
+  }
+  document.getElementById('cal-days').innerHTML = html;
+}
+function calTap(iso) {
+  const list = getSessions().filter(s => s.date === iso);
+  let html = `<div class="modal-head"><div class="modal-title">${formatDate(iso)}</div><button class="modal-close" onclick="closeModal()">×</button></div>`;
+  if (!list.length) {
+    html += `<div style="font-size:14px;color:var(--text3);margin-bottom:16px;">Nothing logged.</div>
+      <button class="primary-btn" style="margin-top:0;" onclick="closeModal();showTab('log')">Log a session</button>`;
+  } else {
+    html += list.map(s => `<div class="history-item" style="cursor:pointer;" onclick="viewSession(${s.id})">
+      <div class="history-item-header"><span class="history-type">${esc(TYPES[s.type]?.name || s.type)}</span><span class="history-date">${s.rating ? s.rating + '/10' : ''}</span></div>
+      <div class="history-meta">${sessionMeta(s) || '&nbsp;'}</div></div>`).join('');
+  }
+  openModal(html);
+}
+
+// ── BACKUP ────────────────────────────────────────────────────
+function exportData() {
+  const data = { app: 'polo', sessions: getSessions(), exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `polo-log-backup-${todayISO()}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Backup saved to Downloads ✓');
+}
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data.sessions)) { showToast('Not a valid backup file'); return; }
+      if (data.app && data.app !== 'polo') { showToast('That backup is from a different app'); return; }
+      if (!confirm(`Merge ${data.sessions.length} sessions from the backup with your existing data?`)) return;
+      const existing = getSessions();
+      const ids = new Set(existing.map(s => s.id));
+      const added = data.sessions.filter(s => !ids.has(s.id));
+      saveSessions([...existing, ...added]);
+      renderHistory();
+      showToast(`Imported ${added.length} new sessions ✓`);
+    } catch { showToast('Could not read backup file'); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+renderTypeGrid();
+renderHome();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
