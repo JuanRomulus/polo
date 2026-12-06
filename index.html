@@ -317,30 +317,45 @@
   .home-summary b { color: var(--text); font-weight: 600; }
 
   /* Programme */
-  .prog-day {
-    display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: start;
+  .plan-item {
+    display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center;
     background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 10px 12px; margin-bottom: 6px; box-shadow: var(--shadow-sm);
+    padding: 10px 12px; margin-bottom: 8px; box-shadow: var(--shadow-md);
   }
-  .prog-day.today { border-color: var(--claret); box-shadow: 0 0 0 1px var(--claret), var(--shadow-sm); }
-  .prog-day.past { opacity: 0.6; }
-  .prog-day.booked { background: linear-gradient(180deg, var(--bg2), #EEF0E3); }
-  .prog-date { text-align: center; line-height: 1.1; padding-top: 2px; }
+  .plan-item.today { border-color: var(--claret); box-shadow: 0 0 0 1px var(--claret), var(--shadow-md); }
+  .plan-item.past { opacity: 0.6; box-shadow: var(--shadow-sm); }
+  .prog-date { text-align: center; line-height: 1.1; }
   .prog-dow { font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); }
   .prog-num { font-family: var(--serif); font-size: 26px; font-weight: 600; color: var(--green); font-variant-numeric: lining-nums; margin: 1px 0 2px; }
   .prog-mon { font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--brass); }
-  .prog-day.today .prog-num { color: var(--claret); }
-  .prog-input {
-    width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);
-    color: var(--text); font-family: var(--font); font-size: 14px; padding: 7px 9px; outline: none;
-    resize: none; min-height: 38px; line-height: 1.4; overflow: hidden;
+  .plan-item.today .prog-num { color: var(--claret); }
+  .plan-text { font-size: 14px; color: var(--text); white-space: pre-wrap; line-height: 1.4; }
+  .plan-time { font-size: 12px; color: var(--text3); margin-bottom: 2px; font-weight: 600; letter-spacing: .03em; }
+  .plan-type { font-family: var(--serif); font-size: 16px; font-weight: 600; color: var(--green); line-height: 1.2; }
+  .plan-actions { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .booked-chip {
+    font-size: 11px; font-weight: 600; border-radius: 12px; padding: 3px 9px; cursor: pointer; white-space: nowrap;
+    border: 1px solid var(--border2); color: var(--text3); background: var(--bg);
   }
-  .prog-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-dim); }
-  .prog-booked { display: inline-flex; align-items: center; gap: 7px; margin-top: 7px; font-size: 12px; color: var(--text2); cursor: pointer; user-select: none; }
-  .prog-booked .tech-check-box { width: 16px; height: 16px; }
-  .prog-booked.on .tech-check-box { background: var(--green); border-color: var(--green); }
-  .prog-booked.on .tech-check-tick { display: block; }
-  .prog-booked.on { color: var(--green); font-weight: 600; }
+  .booked-chip.on { background: var(--green); border-color: var(--green); color: var(--bg2); }
+  .plan-group { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 10px; }
+  .plan-group .section-label { margin: 0; }
+  .link-btn { background: none; border: none; color: var(--green); font-size: 12px; font-weight: 600; cursor: pointer; font-family: var(--font); padding: 0; }
+  .plan-form { margin-top: 12px; }
+  .plan-types { display: flex; flex-wrap: wrap; gap: 6px; }
+  .plan-type-btn {
+    font-size: 12px; padding: 5px 10px; border-radius: 14px; cursor: pointer; font-family: var(--font);
+    border: 1px solid var(--border2); background: var(--bg); color: var(--text2);
+  }
+  .plan-type-btn.on { background: var(--green); border-color: var(--green); color: var(--bg2); }
+  .check-line { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text2); cursor: pointer; user-select: none; margin-top: 12px; }
+  .check-line .tech-check-box { width: 16px; height: 16px; }
+  .check-line.on .tech-check-box { background: var(--green); border-color: var(--green); }
+  .check-line.on .tech-check-tick { display: block; }
+  .check-line.on { color: var(--green); font-weight: 600; }
+  .form-btns { display: flex; gap: 8px; margin-top: 14px; }
+  .form-btns .primary-btn { margin-top: 0; flex: 2; padding: 11px; }
+  .form-btns .ghost-btn { flex: 1; }
 
   /* Editing */
   .edit-banner {
@@ -475,9 +490,9 @@
 
 <!-- PROGRAMME -->
 <div id="page-programme" class="page">
-  <p class="section-label" data-i18n="Planned sessions">Planned sessions</p>
+  <button class="primary-btn" style="margin-top:0;" onclick="openPlanForm()" id="plan-add-btn" data-i18n="+ Plan a session">+ Plan a session</button>
+  <div id="plan-form-wrap"></div>
   <div id="prog-list"></div>
-  <button class="ghost-btn" style="width:100%;margin-top:6px;" onclick="addProgWeek()" data-i18n="+ Add another week">+ Add another week</button>
 </div>
 
 <!-- LOG SESSION -->
@@ -619,8 +634,15 @@ const ES = {
   '{type} session saved ✓': 'Sesión guardada ✓', 'Changes saved ✓': 'Cambios guardados ✓',
   'Editing': 'Editando', 'Cancel': 'Cancelar',
   // programme
-  'Planned sessions': 'Sesiones planificadas', 'Planned session': 'Sesión planificada',
-  'Booked / arranged': 'Reservada / organizada', '+ Add another week': '+ Añadir otra semana',
+  'Booked / arranged': 'Reservada / organizada', '+ Plan a session': '+ Planificar una sesión',
+  'Booked': 'Reservada', 'Not booked': 'Sin reservar', 'Coming up': 'Próximas', 'Past': 'Pasadas',
+  'Show': 'Mostrar', 'Hide': 'Ocultar', 'Nothing planned yet.': 'Todavía no hay nada planificado.',
+  'Tap + Plan a session to add one.': 'Toca + Planificar una sesión para añadir una.',
+  'Nothing coming up.': 'No hay nada próximo.', 'Time': 'Hora', 'Details': 'Detalles',
+  'Where, who with, what to work on': 'Dónde, con quién, qué trabajar',
+  'Add to programme': 'Añadir al programa', 'Added to programme ✓': 'Añadida al programa ✓',
+  'Remove from programme': 'Quitar del programa', 'Remove this session from the programme?': '¿Quitar esta sesión del programa?',
+  'Pick a date': 'Elige una fecha', 'Add a session type or details': 'Añade un tipo de sesión o detalles',
   // history
   'Past sessions': 'Sesiones anteriores', 'Export to file': 'Exportar a archivo', 'Import from file': 'Importar desde archivo',
   'View': 'Ver', 'Edit': 'Editar', 'Delete': 'Borrar', 'chukka': 'chukker', 'chukkas': 'chukkers',
@@ -661,7 +683,7 @@ function toggleLang() {
   if (currentType) { const snap = snapshotForm(); renderSessionForm(); fillForm(snap); }
   if (editingId) { const s = getSessions().find(x => x.id === editingId); if (s) renderEditBanner(s); }
   if (active === 'home') renderHome();
-  if (active === 'programme') renderProgramme();
+  if (active === 'programme') { if (planDraft) { readPlanForm(); renderPlanForm(); } renderProgramme(); }
   if (active === 'history') renderHistory();
   if (active === 'progress') renderProgress();
   if (active === 'calendar') renderCalendar();
@@ -1059,64 +1081,132 @@ function closeViewer() { document.getElementById('viewer').classList.remove('ope
 async function openStoredPhoto(id) { openViewer(await photoGet(id)); }
 
 // ── PROGRAMME ─────────────────────────────────────────────────
-// Day-by-day plan from the programme start; saves as you type.
+// Only sessions you've planned are listed. Each plan: { id, date, time, type, plan, booked }.
+// Older day-by-day plans (entries keyed by date) are converted automatically.
 function getProg() {
   const p = getData('polo_programme') || {};
-  return { start: p.start || '2026-12-04', days: p.days || 31, entries: p.entries || {} };
+  let items = Array.isArray(p.items) ? p.items : [];
+  if (!Array.isArray(p.items) && p.entries) {
+    items = Object.entries(p.entries)
+      .filter(([, e]) => (e.plan || '').trim() || e.booked)
+      .map(([date, e], n) => ({ id: Date.now() + n, date, time: '', type: '', plan: (e.plan || '').trim(), booked: !!e.booked }));
+    setData('polo_programme', { items });
+  }
+  return { items };
 }
-function saveProg(p) { setData('polo_programme', p); }
+function saveProg(p) { setData('polo_programme', { items: p.items }); }
 function isoAdd(iso, n) {
   const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n);
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
+let planEditId = null, planDraft = null, showPast = false;
+
+function planItemHTML(it, today) {
+  const d = new Date(it.date + 'T00:00:00');
+  const cls = (it.date === today ? ' today' : '') + (it.date < today ? ' past' : '');
+  return `<div class="plan-item${cls}">
+    <div class="prog-date">
+      <div class="prog-dow">${d.toLocaleDateString(LOC(), { weekday: 'short' })}</div>
+      <div class="prog-num">${d.getDate()}</div>
+      <div class="prog-mon">${d.toLocaleDateString(LOC(), { month: 'short' })}</div>
+    </div>
+    <div onclick="openPlanForm(${it.id})" style="cursor:pointer;min-width:0;">
+      ${it.time ? `<div class="plan-time">${esc(it.time)}</div>` : ''}
+      ${it.type ? `<div class="plan-type">${esc(t(TYPES[it.type]?.name || it.type))}</div>` : ''}
+      ${it.plan ? `<div class="plan-text">${esc(it.plan)}</div>` : ''}
+    </div>
+    <div class="plan-actions">
+      <span class="booked-chip${it.booked ? ' on' : ''}" onclick="togglePlanBooked(${it.id})">${it.booked ? '✓ ' + t('Booked') : t('Not booked')}</span>
+    </div>
+  </div>`;
+}
+
 function renderProgramme() {
-  const p = getProg(), today = todayISO();
+  const items = getProg().items.slice().sort((a,b) => (a.date + (a.time||'')).localeCompare(b.date + (b.time||'')));
+  const today = todayISO();
+  const upcoming = items.filter(i => i.date >= today);
+  const past = items.filter(i => i.date < today).reverse();
   let html = '';
-  for (let i = 0; i < p.days; i++) {
-    const iso = isoAdd(p.start, i);
-    const d = new Date(iso + 'T00:00:00');
-    const e = p.entries[iso] || {};
-    const cls = (iso === today ? ' today' : '') + (iso < today ? ' past' : '') + (e.booked ? ' booked' : '');
-    html += `<div class="prog-day${cls}" data-iso="${iso}">
-      <div class="prog-date">
-        <div class="prog-dow">${d.toLocaleDateString(LOC(), { weekday: 'short' })}</div>
-        <div class="prog-num">${d.getDate()}</div>
-        <div class="prog-mon">${d.toLocaleDateString(LOC(), { month: 'short' })}</div>
-      </div>
-      <div>
-        <textarea class="prog-input" rows="1" placeholder="${t('Planned session')}" oninput="progEdit('${iso}', this)">${esc(e.plan || '')}</textarea>
-        <div class="prog-booked${e.booked ? ' on' : ''}" onclick="progBooked('${iso}', this)">
-          <div class="tech-check-box"><span class="tech-check-tick">✓</span></div>${t('Booked / arranged')}
-        </div>
-      </div>
-    </div>`;
+  if (!items.length) {
+    html = `<div class="empty-state">${t('Nothing planned yet.')}<br>${t('Tap + Plan a session to add one.')}</div>`;
+  } else {
+    html += `<div class="plan-group"><p class="section-label">${t('Coming up')}</p></div>`;
+    html += upcoming.length ? upcoming.map(i => planItemHTML(i, today)).join('')
+                            : `<div class="empty-state" style="padding:16px;">${t('Nothing coming up.')}</div>`;
+    if (past.length) {
+      html += `<div class="plan-group"><p class="section-label">${t('Past')} (${past.length})</p>
+        <button class="link-btn" onclick="showPast=!showPast;renderProgramme()">${t(showPast ? 'Hide' : 'Show')}</button></div>`;
+      if (showPast) html += past.map(i => planItemHTML(i, today)).join('');
+    }
   }
   document.getElementById('prog-list').innerHTML = html;
-  document.querySelectorAll('.prog-input').forEach(growArea);
-  const todayEl = document.querySelector('.prog-day.today');
-  if (todayEl) setTimeout(() => todayEl.scrollIntoView({ block: 'center' }), 30);
 }
-function growArea(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
-function progEdit(iso, el) {
-  growArea(el);
+
+function openPlanForm(id) {
+  const it = id ? getProg().items.find(x => x.id === id) : null;
+  planEditId = it ? it.id : null;
+  planDraft = it ? { ...it } : { date: isoAdd(todayISO(), 1), time: '', type: '', plan: '', booked: false };
+  document.getElementById('plan-add-btn').style.display = 'none';
+  renderPlanForm();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function renderPlanForm() {
+  const p = planDraft;
+  document.getElementById('plan-form-wrap').innerHTML = `<div class="card plan-form">
+    <div class="info-grid">
+      <div class="info-field"><label>${t('Date')}</label><input type="date" id="pf-date" value="${p.date}"></div>
+      <div class="info-field"><label>${t('Time')}</label><input type="time" id="pf-time" value="${esc(p.time)}"></div>
+      <div class="info-field full"><label>${t('Session type')}</label>
+        <div class="plan-types">${TYPE_ORDER.map(k => `<button class="plan-type-btn${p.type === k ? ' on' : ''}" onclick="planPickType('${k}')">${t(TYPES[k].name)}</button>`).join('')}</div></div>
+      <div class="info-field full"><label>${t('Details')}</label><textarea id="pf-plan" placeholder="${t('Where, who with, what to work on')}">${esc(p.plan)}</textarea></div>
+    </div>
+    <div class="check-line${p.booked ? ' on' : ''}" onclick="planDraft.booked=!planDraft.booked;this.classList.toggle('on',planDraft.booked)">
+      <div class="tech-check-box"><span class="tech-check-tick">✓</span></div>${t('Booked / arranged')}
+    </div>
+    <div class="form-btns">
+      <button class="primary-btn" onclick="savePlan()">${t(planEditId ? 'Save changes' : 'Add to programme')}</button>
+      <button class="ghost-btn" onclick="closePlanForm()">${t('Cancel')}</button>
+    </div>
+    ${planEditId ? `<div style="text-align:center;margin-top:12px;"><button class="small-btn danger" onclick="deletePlan()">${t('Remove from programme')}</button></div>` : ''}
+  </div>`;
+}
+function planPickType(k) {
+  readPlanForm();
+  planDraft.type = planDraft.type === k ? '' : k;
+  renderPlanForm();
+}
+function readPlanForm() {
+  if (!planDraft) return;
+  planDraft.date = document.getElementById('pf-date')?.value || planDraft.date;
+  planDraft.time = document.getElementById('pf-time')?.value || '';
+  planDraft.plan = (document.getElementById('pf-plan')?.value || '').trim();
+}
+function savePlan() {
+  readPlanForm();
+  if (!planDraft.date) { showToast(t('Pick a date')); return; }
+  if (!planDraft.type && !planDraft.plan) { showToast(t('Add a session type or details')); return; }
   const p = getProg();
-  p.entries[iso] = { ...(p.entries[iso] || {}), plan: el.value };
+  if (planEditId) p.items = p.items.map(x => x.id === planEditId ? { ...planDraft, id: planEditId } : x);
+  else p.items.push({ ...planDraft, id: Date.now() });
   saveProg(p);
+  showToast(t(planEditId ? 'Changes saved ✓' : 'Added to programme ✓'));
+  closePlanForm();
 }
-function progBooked(iso, el) {
-  const p = getProg();
-  const e = { ...(p.entries[iso] || {}) };
-  e.booked = !e.booked;
-  p.entries[iso] = e;
-  saveProg(p);
-  el.classList.toggle('on', e.booked);
-  el.closest('.prog-day').classList.toggle('booked', e.booked);
+function deletePlan() {
+  if (!confirm(t('Remove this session from the programme?'))) return;
+  const p = getProg(); p.items = p.items.filter(x => x.id !== planEditId); saveProg(p);
+  closePlanForm();
 }
-function addProgWeek() {
-  const p = getProg(); p.days += 7; saveProg(p);
+function closePlanForm() {
+  planEditId = null; planDraft = null;
+  document.getElementById('plan-form-wrap').innerHTML = '';
+  document.getElementById('plan-add-btn').style.display = '';
   renderProgramme();
-  const days = document.querySelectorAll('.prog-day');
-  days[days.length - 7]?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+function togglePlanBooked(id) {
+  const p = getProg();
+  p.items = p.items.map(x => x.id === id ? { ...x, booked: !x.booked } : x);
+  saveProg(p); renderProgramme();
 }
 
 // ── HISTORY ───────────────────────────────────────────────────
@@ -1310,10 +1400,14 @@ function importData(event) {
       for (const s of added) for (const pid of (s.photos || [])) {
         if (data.photos && data.photos[pid]) await photoPut(pid, data.photos[pid]);
       }
-      if (data.programme && data.programme.entries) {
+      if (data.programme) {
+        let incoming = Array.isArray(data.programme.items) ? data.programme.items : [];
+        if (!incoming.length && data.programme.entries) incoming = Object.entries(data.programme.entries)
+          .filter(([, e]) => (e.plan || '').trim() || e.booked)
+          .map(([date, e], n) => ({ id: Date.now() + n, date, time: '', type: '', plan: (e.plan || '').trim(), booked: !!e.booked }));
         const p = getProg();
-        p.entries = { ...data.programme.entries, ...p.entries };
-        p.days = Math.max(p.days, data.programme.days || 0);
+        const have = new Set(p.items.map(x => x.id));
+        p.items = [...p.items, ...incoming.filter(x => !have.has(x.id))];
         saveProg(p);
       }
       renderHistory();
